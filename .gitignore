@@ -1,3 +1,11 @@
+# gitignore made by us
+
+# Data and notebooks
+data/
+notebooks_local/
+
+# gitignore template for Python below
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
