@@ -14,12 +14,11 @@ Implementation of work in TIØ4550
 
 
 ## Branching workflow
-`main` = stable, reviewed code \
-`develop` = integration branch \
+`main` = integration branch \
 `[your-name]/[task]` = short-lived branches for each student/task 
 
 ### Create a new feature branch (from develop)
-git checkout develop \
+git checkout main \
 git pull \
 git checkout -b [your-name]/[task]
 
@@ -28,7 +27,5 @@ git add . \
 git commit -m "[short message]" \
 git push -u origin "[your-name]/[task]"
 
-### Open Pull Request: [your-name]/[task] -> develop
-### When develop is stable, merge develop -> main
 
 
