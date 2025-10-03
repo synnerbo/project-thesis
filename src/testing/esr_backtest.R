@@ -8,7 +8,7 @@ library(knitr)
 library(kableExtra)
 
 # ----------------- CONFIG -----------------
-csv_path <- "src/predictions/ML/lgbm_predictions_IV_full_wti.csv"
+csv_path <- "src/predictions/lgbm_predictions_IV_IS_IK_Slope_full_wti_hyperpar2.csv"
 
 # Choose the alphas you want in the table (must match available columns)
 alphas <- c(0.010, 0.025, 0.050, 0.165, 0.835, 0.950, 0.975, 0.990)
@@ -34,22 +34,20 @@ df <- read_csv(csv_path, show_col_types = FALSE) %>%
 
 # If your Date is character but you don't need joins, no need to convert to Date class
 
+
 # ----------------- RUN ESR PER ALPHA -----------------
 run_one_alpha <- function(a) {
   qc <- q_col(a)
   ec <- es_col(a)
   if (!(qc %in% names(df))) stop("Missing column: ", qc)
   if (!(ec %in% names(df))) stop("Missing column: ", ec)
-
   # Drop rows with NA in any of the needed series
   sub <- df %>%
     select(Date, TrueY, !!qc, !!ec) %>%
     filter(is.finite(TrueY), is.finite(.data[[qc]]), is.finite(.data[[ec]]))
-
   if (nrow(sub) < 30) {
     return(tibble(alpha = a, n = nrow(sub), p_value = NA_real_, pass = NA))
   }
-
   res <- tryCatch(
     esr_backtest(
       r = sub$TrueY,
@@ -61,10 +59,10 @@ run_one_alpha <- function(a) {
     ),
     error = function(e) NULL
   )
-
   pval <- if (is.null(res)) NA_real_ else res$pvalue_twosided_asymptotic
   tibble(alpha = a, n = nrow(sub), p_value = pval, pass = !is.na(pval) & pval >= sig_level)
 }
+
 
 results_long <- bind_rows(lapply(alphas, run_one_alpha)) %>%
   mutate(alpha_lab = scales::percent(alpha, accuracy = 0.1))

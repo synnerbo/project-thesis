@@ -9,9 +9,10 @@ import numpy as np
 import pandas as pd
 
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[3]  # go up to repo root
+ROOT = Path(__file__).resolve().parents[2]  # go up to repo root
 BRENT_PATH = ROOT / "data" / "BRENT.csv"
 WTI_PATH   = ROOT / "data" / "WTI.csv"
+
 
 LOOKBACK_DAYS = 30
 TRAIN_VALIDATION_SPLIT = "2014-12-31"
@@ -72,8 +73,14 @@ def load_and_clean(path, price_col):
     cols_to_round = ["IV", "IS", "IK"]
     df[cols_to_round] = df[cols_to_round].round(4)
 
+    # Take log of IV (make sure no zero/negative values)
+    df["IV"] = np.log(df["IV"]+1e-12)
+
+
     # Compute log returns
     df["LogReturn"] = np.log(df["Price"] / df["Price"].shift(1))
+
+
 
     # Shift forward-looking features by 1 day
     features = ["IV", "IS", "IK", "Slope"]
@@ -99,7 +106,7 @@ def _make_sequences(df: pd.DataFrame,
 def get_timeseries_ml_splits(
         df: pd.DataFrame,
         include_iv: bool =True, 
-        include_is: bool =False, 
+        include_is: bool =True, 
         include_ik: bool =False, 
         include_slope: bool =False,
         feature_cols: Optional[List[str]] = None,
