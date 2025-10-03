@@ -55,7 +55,7 @@ def ensure_non_crossing_unified(df: pd.DataFrame) -> pd.DataFrame:
     quantile_cols = [col for col in df.columns if col.startswith('Quantile_')]
     
     def get_alpha(col_name):
-        return float(col_name.split('_')[1])
+        return float(col_name.split('_')[-1])
 
     quantile_columns_sorted = sorted(quantile_cols, key=get_alpha)
 
@@ -79,7 +79,7 @@ of the training set are kept to avoid data leakage.
 """
 
 # Function to get a df from the preprocessed data
-def combine_processed_data_into_df(window_size=1500):
+def combine_processed_data_into_df(window_size=1000):
     # loading data, returns object with train, val, test sets
     oil_df = get_oil_df(DATA_VERSION)
     data = get_timeseries_ml_splits(
@@ -171,7 +171,7 @@ def train_and_predict_lgb(
         alpha=quantile_alpha,
         metric='quantile',
         boosting_type='gbdt',
-        # TODO: include and tune hyperparameters. use default for now
+        n_estimators = 712,
         learning_rate= 0.008662937104031784,
         num_leaves = 51,
         min_child_samples = 81,
@@ -226,7 +226,7 @@ quantiles = [f"{q:.3f}" for q in quantiles]
 def run_quantile_regression_rolling_window(
     df_big: pd.DataFrame,
     feature_cols: list,
-    window_size: int = 1500,
+    window_size: int = 1000,
     horizon: int = 1,
     step: int = 1,
     quantiles=quantiles,
@@ -313,13 +313,13 @@ def run_quantile_regression_rolling_window(
     return df_predictions
 
 def main_global_rolling_preds():
-    df_big, feature_cols = combine_processed_data_into_df(window_size=1500)
+    df_big, feature_cols = combine_processed_data_into_df(window_size=1000)
     print("DF_big shape:", df_big.shape)
 
     df_predictions = run_quantile_regression_rolling_window(
         df_big=df_big,  
         feature_cols=feature_cols,
-        window_size=1500,
+        window_size=1000,
         horizon=1,
         step=1,
         quantiles=quantiles,
@@ -371,6 +371,6 @@ final_df = main_global_rolling_preds()
 predictions_copy = final_df.copy()
 es_df = estimate_es_from_predictions(final_df, es_alpha_list=ES_QUANTILES, p=5)
 
-outfile = OUT_DIR / f"lgbm_predictions_{VERSION}_full_{DATA_VERSION}_clean.csv"
+outfile = OUT_DIR / f"lgbm_predictions_{VERSION}_full_{DATA_VERSION}_longer_test3.csv"
 es_df.to_csv(outfile, index=False)
 print(f"Saved predictions to {outfile}")

@@ -8,7 +8,7 @@ library(knitr)
 library(kableExtra)
 
 # ----------------- CONFIG -----------------
-csv_path <- "src/predictions/lgbm_predictions_IV_IS_IK_Slope_full_wti_hyperpar2.csv"
+csv_path <- "src/predictions/lgbm_predictions_IV_full_wti_longer_test3.csv"
 
 # Choose the alphas you want in the table (must match available columns)
 alphas <- c(0.010, 0.025, 0.050, 0.165, 0.835, 0.950, 0.975, 0.990)
