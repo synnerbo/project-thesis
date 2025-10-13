@@ -18,8 +18,8 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 INCLUDE_IV = True
-INCLUDE_IS = False
-INCLUDE_IK = False
+INCLUDE_IS = True
+INCLUDE_IK = True
 INCLUDE_SLOPE = False
 
 VERSION = "IV" if INCLUDE_IV and not INCLUDE_IS and not INCLUDE_IK and not INCLUDE_SLOPE else \
@@ -79,7 +79,7 @@ of the training set are kept to avoid data leakage.
 """
 
 # Function to get a df from the preprocessed data
-def combine_processed_data_into_df(window_size=1000):
+def combine_processed_data_into_df(window_size=2000):
     # loading data, returns object with train, val, test sets
     oil_df = get_oil_df(DATA_VERSION)
     data = get_timeseries_ml_splits(
@@ -98,11 +98,6 @@ def combine_processed_data_into_df(window_size=1000):
     dates_train = data.train.dates
     dates_val = data.validation.dates
     dates_test = data.test.dates
-
-    # changing shape to not take in lags as features
-    #X_train = X_train[:, -1, :]
-    #X_val = X_val[:, -1, :]
-    #X_test = X_test[:, -1, :]
 
     # make a training set as df 
     feature_cols = [f'Feature_{i}' for i in range(X_train.shape[1])]
@@ -171,18 +166,18 @@ def train_and_predict_lgb(
         alpha=quantile_alpha,
         metric='quantile',
         boosting_type='gbdt',
-        n_estimators = 712,
-        learning_rate= 0.008662937104031784,
-        num_leaves = 51,
-        min_child_samples = 81,
-        reg_lambda = 60.96917125924842,
-        colsample_bytree = 0.43105466665186853,
-        subsample = 0.5133462795127404,
-        subsample_freq = 10,
-        max_bin = 239,
-        cat_l2 = 0.00011281683066026483,
-        min_split_gain = 0.16369392401054447,
-        feature_fraction = 0.5623099279177617,
+        n_estimators = 856,
+        learning_rate= 0.023872415926656666,
+        num_leaves = 26,
+        min_child_samples = 62,
+        reg_lambda = 0.0006216499281606219,
+        colsample_bytree = 0.6934090904622591,
+        subsample = 0.7000265433228354,
+        subsample_freq = 4,
+        max_bin = 159,
+        cat_l2 = 0.038501430983934395,
+        min_split_gain = 0.0014862079191544988,
+        feature_fraction = 0.685399188746637,
         extra_trees = True,
         random_state = 72,
         verbose = -1,
@@ -195,10 +190,6 @@ def train_and_predict_lgb(
         callbacks=[early_stopping(stopping_rounds=50, verbose=False)],
         categorical_feature=cat_feature_index,
     )
-
-    # save model in case we want to use it later
-    #if label:
-    #    model.booster_.save_model(fname)
     
     return model.predict(X_test)
 
@@ -226,7 +217,7 @@ quantiles = [f"{q:.3f}" for q in quantiles]
 def run_quantile_regression_rolling_window(
     df_big: pd.DataFrame,
     feature_cols: list,
-    window_size: int = 1000,
+    window_size: int = 2000,
     horizon: int = 1,
     step: int = 1,
     quantiles=quantiles,
@@ -313,13 +304,13 @@ def run_quantile_regression_rolling_window(
     return df_predictions
 
 def main_global_rolling_preds():
-    df_big, feature_cols = combine_processed_data_into_df(window_size=1000)
+    df_big, feature_cols = combine_processed_data_into_df(window_size=2000)
     print("DF_big shape:", df_big.shape)
 
     df_predictions = run_quantile_regression_rolling_window(
         df_big=df_big,  
         feature_cols=feature_cols,
-        window_size=1000,
+        window_size=2000,
         horizon=1,
         step=1,
         quantiles=quantiles,
@@ -371,6 +362,6 @@ final_df = main_global_rolling_preds()
 predictions_copy = final_df.copy()
 es_df = estimate_es_from_predictions(final_df, es_alpha_list=ES_QUANTILES, p=5)
 
-outfile = OUT_DIR / f"lgbm_predictions_{VERSION}_full_{DATA_VERSION}_longer_test3.csv"
+outfile = OUT_DIR / f"lgbm_predictions_{VERSION}_full_{DATA_VERSION}_returns_shifted_2000ws.csv"
 es_df.to_csv(outfile, index=False)
 print(f"Saved predictions to {outfile}")

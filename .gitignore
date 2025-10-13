@@ -3,7 +3,9 @@
 # Data and notebooks
 data/
 notebooks_local/
-
+trained/ 
+catboost_info/
+src_copy/
 # gitignore template for Python below
 
 # Byte-compiled / optimized / DLL files

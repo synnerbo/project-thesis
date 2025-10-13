@@ -15,8 +15,8 @@ WTI_PATH   = ROOT / "data" / "WTI.csv"
 
 
 LOOKBACK_DAYS = 30
-TRAIN_VALIDATION_SPLIT = "2014-12-31"
-VALIDATION_TEST_SPLIT = "2015-12-31"
+TRAIN_VALIDATION_SPLIT = "2013-12-31"
+VALIDATION_TEST_SPLIT = "2014-12-31"
 
 @dataclass
 class DataColumnsSplit:
@@ -74,17 +74,19 @@ def load_and_clean(path, price_col):
     df[cols_to_round] = df[cols_to_round].round(4)
 
     # Take log of IV (make sure no zero/negative values)
-    df["IV"] = np.log(df["IV"]+1e-12)
+    # df["IV"] = np.log(df["IV"]+1e-12)
 
 
     # Compute log returns
-    df["LogReturn"] = np.log(df["Price"] / df["Price"].shift(1))
+    df["LogReturn_unshifted"] = np.log(df["Price"] / df["Price"].shift(1))
 
-
+    # === Align target with next-day return ===
+    # The model will use today's features to predict next day's return
+    df["LogReturn"] = df["LogReturn_unshifted"].shift(-1)
 
     # Shift forward-looking features by 1 day
     features = ["IV", "IS", "IK", "Slope"]
-    df[features] = df[features].shift(1)
+    # df[features] = df[features].shift(1)
 
     # Drop rows where features or LogReturn are NaN
     df = df.dropna(subset=features + ["LogReturn"]).reset_index(drop=True)
@@ -188,8 +190,8 @@ def quick_split_check(data, n=3):
         print(f"\n[{name}] samples={n_samples}  range={d0} → {d1}")
         if n_samples:
             # build a tiny preview with Date + first few feature columns + y
-            preview = pd.DataFrame(part.X[:n, :min(part.X.shape[1], 5)])
-            preview.columns = [f"F{i}" for i in range(preview.shape[1])]
+            preview = pd.DataFrame(part.X[:n, :min(part.X.shape[1], 5)],
+                       columns=part.col_names[:min(part.X.shape[1], 5)])
             preview["Date"] = [d.date() for d in dates[:n]]
             preview["y"] = part.y[:n]
             print(preview)
@@ -198,11 +200,35 @@ def quick_split_check(data, n=3):
     show("Test", data.test)
 
 # Example usage
-brent = load_and_clean(BRENT_PATH, price_col="Brent_Price")
-data = get_timeseries_ml_splits(df=brent)  # flat 2D by default
+wti = load_and_clean(WTI_PATH, price_col="WTI_Price")
+data = get_timeseries_ml_splits(df=wti)  # flat 2D by default
 quick_split_check(data)
 
+print(wti.tail())
+print(wti.head())
 
-    
+
+# Read the WTI.csv file
+wti_path = "data/WTI.csv"
+wti = pd.read_csv(wti_path)
+
+# Check column names to confirm
+print("Columns:", wti.columns.tolist())
+
+# Define the price column
+price_col = "WTI_Price"
+
+
+# Ensure Date is datetime type and sorted chronologically
+wti["Date"] = pd.to_datetime(wti["Date"], dayfirst=True)
+wti = wti.sort_values("Date").reset_index(drop=True)
+
+# Now count rows strictly after the validation/test split
+rows_after_split = wti[wti["Date"] > VALIDATION_TEST_SPLIT].shape[0]
+print(f"Number of rows after {VALIDATION_TEST_SPLIT}: {rows_after_split}")
+
+# Optional: sanity check the first and last few dates
+print("First 5 dates:\n", wti["Date"].head())
+print("Last 5 dates:\n", wti["Date"].tail())
 
 
