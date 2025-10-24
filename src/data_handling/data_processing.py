@@ -20,7 +20,7 @@ VALIDATION_TEST_SPLIT = "2014-12-31"
 
 @dataclass
 class DataColumnsSplit:
-    X: np.ndarray                 # [n_samples, lookback, n_features]
+    X: np.ndarray                 # [n_samples, lookback, n_features] TODO: currently only 2D. This will break later if we do LSTM
     col_names: list[str]           # Column names for the X matrix
     y: np.ndarray                 # [n_samples] 
     dates: List[pd.Timestamp]     # one date per sample (aligned with y)
@@ -54,8 +54,7 @@ def load_and_clean(path, price_col):
     
     Returns:
         pd.DataFrame: Cleaned dataframe with columns:
-            Date, Price, IV, IS, IK, Slope, LogReturn
-            (IV, IS, IK, Slope shifted to align with next-day return)
+            Date, Price, IV, IS, IK, Slope, LogReturn 
     """
     # Load CSV and drop empty rows
     df = pd.read_csv(path).dropna(how="all")
@@ -73,20 +72,11 @@ def load_and_clean(path, price_col):
     cols_to_round = ["IV", "IS", "IK"]
     df[cols_to_round] = df[cols_to_round].round(4)
 
-    # Take log of IV (make sure no zero/negative values)
-    # df["IV"] = np.log(df["IV"]+1e-12)
-
-
     # Compute log returns
     df["LogReturn_unshifted"] = np.log(df["Price"] / df["Price"].shift(1))
-
-    # === Align target with next-day return ===
-    # The model will use today's features to predict next day's return
     df["LogReturn"] = df["LogReturn_unshifted"].shift(-1)
 
-    # Shift forward-looking features by 1 day
     features = ["IV", "IS", "IK", "Slope"]
-    # df[features] = df[features].shift(1)
 
     # Drop rows where features or LogReturn are NaN
     df = df.dropna(subset=features + ["LogReturn"]).reset_index(drop=True)

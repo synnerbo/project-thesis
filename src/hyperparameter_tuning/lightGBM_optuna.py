@@ -1,20 +1,26 @@
 # %%
 
-# Add shared path and import
+# ---------- Imports ----------
 import os
 import sys
 import json
+import time
 import optuna
-import pandas as pd
 import numpy as np
-import subprocess
+import pandas as pd
+from pathlib import Path  # MOD: use pathlib, not pyparsing
 from lightgbm import LGBMRegressor, early_stopping
-from pyparsing import Path
 
+# ---------- Project paths ----------
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, PROJECT_ROOT)
 
-from data_handling.data_processing import BRENT_PATH, WTI_PATH, get_timeseries_ml_splits, load_and_clean
+from data_handling.data_processing import (
+    BRENT_PATH,
+    WTI_PATH,
+    get_timeseries_ml_splits,
+    load_and_clean,
+)
 
 HERE = Path(__file__).resolve().parent
 OUT_DIR = HERE / "optuna"
@@ -76,19 +82,21 @@ print("Data loaded.")
 # 2. Quantile setup
 # =============================================================================
 CONFIDENCE_LEVELS = [0.90, 0.95, 0.98]
-lower_quantiles = [np.round((1 - cl) / 2, 5) for cl in CONFIDENCE_LEVELS]
-upper_quantiles = [1 - lq for lq in lower_quantiles]
+lower_quantiles = [float(np.round((1 - cl) / 2, 5)) for cl in CONFIDENCE_LEVELS]
+upper_quantiles = [float(np.round(1 - lq, 5)) for lq in lower_quantiles]
 n_es_quantiles = 5
-es_quantiles = [
-    np.round(small_q, 5)
+lower_es_quantiles = [
+    float(np.round(small_q, 5))
     for q in lower_quantiles
-    for small_q in np.linspace(0, q, n_es_quantiles + 1)[1:]
+    for small_q in np.linspace(0.0, q, n_es_quantiles + 1)[1:]
 ]
-all_quantiles = [
-    float(n) for n in sorted(set(lower_quantiles + upper_quantiles + es_quantiles))
-]
+upper_es_quantiles = [float(np.round(1.0 - q, 5)) for q in lower_es_quantiles]
 
-print(f"Quantiles: {all_quantiles}")
+all_quantiles = sorted(
+    set(lower_quantiles + upper_quantiles + lower_es_quantiles + upper_es_quantiles)
+)
+print(f"Quantiles used for tuning ({len(all_quantiles)}): {all_quantiles}")
+
 
 
 # =============================================================================
@@ -109,11 +117,9 @@ def objective(trial):
         "num_leaves": trial.suggest_int("num_leaves", 7, 127),
         "min_child_samples": trial.suggest_int("min_child_samples", 10, 100),
         "reg_lambda": trial.suggest_float("reg_lambda", 1e-4, 100.0, log=True),
-        "colsample_bytree": trial.suggest_float("colsample_bytree", 0.3, 1.0),
         "subsample": trial.suggest_float("subsample", 0.3, 1.0),
         "subsample_freq": trial.suggest_int("subsample_freq", 0, 10),
         "max_bin": trial.suggest_int("max_bin", 128, 512),
-        "cat_l2": trial.suggest_float("cat_l2", 1e-4, 100.0, log=True),
         "min_split_gain": trial.suggest_float("min_split_gain", 0.0, 5.0),
         "feature_fraction": trial.suggest_float("feature_fraction", 0.5, 1.0),
         "extra_trees": trial.suggest_categorical("extra_trees", [True, False]),
