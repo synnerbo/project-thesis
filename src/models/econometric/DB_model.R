@@ -7,7 +7,7 @@
 library(data.table)
 
 # --- Load dataset ------------------------------------------------------
-wti_path <- "data/processed/wti_cleaned.csv"
+wti_path <- "data/wti_cleaned.csv"
 D <- fread(wti_path)
 
 # Ensure Date is Date type and sorted

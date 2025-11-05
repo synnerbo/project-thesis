@@ -8,7 +8,7 @@ library(knitr)
 library(kableExtra)
 
 # ----------------- CONFIG -----------------
-csv_path <- "src/predictions/catboost_predictions_IV_full_wti.csv"
+csv_path <- "src/predictions/QR_Slope.csv"
 alphas   <- c(0.010, 0.025, 0.050, 0.165, 0.835, 0.950, 0.975, 0.990)
 
 esr_version <- 1

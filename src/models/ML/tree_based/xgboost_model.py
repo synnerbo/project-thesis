@@ -20,7 +20,7 @@ WINDOW_SIZE = 2000
 INCLUDE_IV = True
 INCLUDE_IS = False
 INCLUDE_IK = False
-INCLUDE_SLOPE = False
+INCLUDE_SLOPE = True
 
 VERSION = "IV" if INCLUDE_IV and not INCLUDE_IS and not INCLUDE_IK and not INCLUDE_SLOPE else \
           "IV_IS" if INCLUDE_IV and INCLUDE_IS and not INCLUDE_IK and not INCLUDE_SLOPE else \
@@ -32,7 +32,6 @@ VERSION = "IV" if INCLUDE_IV and not INCLUDE_IS and not INCLUDE_IK and not INCLU
                                 "IV_IS_IK_Slope" if INCLUDE_IV and INCLUDE_IS and INCLUDE_IK and INCLUDE_SLOPE else "None"
 
 print("Model version:", VERSION)
-
 
 WTI_DATA = True
 BRENT_DATA = False 
@@ -68,7 +67,7 @@ def ensure_non_crossing_unified(df: pd.DataFrame) -> pd.DataFrame:
 
             # If the current quantile is greater than the next, adjust the next
             if val_current > val_next:
-                df.at[idx, col_next] = val_current # or val_next + small_epsilon
+                df.at[idx, col_next] = val_current + 0.0001  # small epsilon to ensure ordering
 
     return df
 
@@ -168,25 +167,25 @@ def train_and_predict_xgb(
         return model.predict(X_test)
 
     model = XGBRegressor(
-        quantile_alpha=quantile_alpha,
         objective="reg:quantileerror",
+        quantile_alpha=quantile_alpha,
         verbosity=0,
         random_state=72,
-        early_stopping_rounds=40,
+        early_stopping_rounds=20,
         enable_categorical=True,  # Enable categorical features,
         tree_method="hist",
-        n_estimators=400,
+        n_estimators=177,
         max_depth=2,
-        learning_rate=0.06,
-        reg_lambda=5.431533853816789,
-        reg_alpha=1e-3,               # NEW
-        min_child_weight=256.3743336159067,
-        subsample=0.9786341633008059,
-        colsample_bytree=0.9352284063335753,
-        gamma=0.01,
-        max_bin=256,
+        learning_rate=0.243424302853048,
+        reg_lambda=4.51159156307629,
+        min_child_weight=86.621148796714,
+        subsample=0.922109083618612,
+        colsample_bytree=0.681367165168733,
+        gamma=0.00084471081813981,
+        max_bin=251,
         grow_policy="lossguide",
     )
+
 
 
     model.fit(
@@ -369,6 +368,6 @@ final_df = main_global_rolling_preds()
 predictions_copy = final_df.copy()
 es_df = estimate_es_from_predictions(final_df, es_alpha_list=ES_QUANTILES, p=5)
 
-outfile = OUT_DIR / f"xgb_predictions_{VERSION}_full_{DATA_VERSION}_{WINDOW_SIZE}ws_testHyper_chat.csv"
+outfile = OUT_DIR / f"xgb_predictions_{VERSION}_full_{DATA_VERSION}_{WINDOW_SIZE}ws_testHyper_trialID1141.csv"
 es_df.to_csv(outfile, index=False)
 print(f"Saved predictions to {outfile}")

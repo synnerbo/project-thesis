@@ -75,18 +75,20 @@ X_val = X_val.astype("float64")
 print("Data loaded.")
 
 CONFIDENCE_LEVELS = [0.90, 0.95, 0.98]
-lower_quantiles = [np.round((1 - cl) / 2, 5) for cl in CONFIDENCE_LEVELS]
-upper_quantiles = [1 - lq for lq in lower_quantiles]
+lower_quantiles = [float(np.round((1 - cl) / 2, 5)) for cl in CONFIDENCE_LEVELS]
+upper_quantiles = [float(np.round(1 - lq, 5)) for lq in lower_quantiles]
 n_es_quantiles = 5
-es_quantiles = [
-    np.round(small_q, 5)
+lower_es_quantiles = [
+    float(np.round(small_q, 5))
     for q in lower_quantiles
-    for small_q in np.linspace(0, q, n_es_quantiles + 1)[1:]
+    for small_q in np.linspace(0.0, q, n_es_quantiles + 1)[1:]
 ]
-all_quantiles = [
-    float(n) for n in sorted(set(lower_quantiles + upper_quantiles + es_quantiles))
-]
-print(f"Quantiles: {all_quantiles}")
+upper_es_quantiles = [float(np.round(1.0 - q, 5)) for q in lower_es_quantiles]
+
+all_quantiles = sorted(
+    set(lower_quantiles + upper_quantiles + lower_es_quantiles + upper_es_quantiles)
+)
+print(f"Quantiles used for tuning ({len(all_quantiles)}): {all_quantiles}")
 
 
 # =============================================================================

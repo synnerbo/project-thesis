@@ -16,6 +16,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]   # adjust if needed
 OUT_DIR = PROJECT_ROOT / "predictions"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
+WINDOW_SIZE = 2000  
 
 INCLUDE_IV = True
 INCLUDE_IS = True
@@ -68,7 +69,7 @@ def ensure_non_crossing_unified(df: pd.DataFrame) -> pd.DataFrame:
 
             # If the current quantile is greater than the next, adjust the next
             if val_current > val_next:
-                df.at[idx, col_next] = val_current # or val_next + small_epsilon
+                df.at[idx, col_next] = val_current + 0.0001  # small epsilon to ensure ordering
 
     return df
 
@@ -79,7 +80,7 @@ of the training set are kept to avoid data leakage.
 """
 
 # Function to get a df from the preprocessed data
-def combine_processed_data_into_df(window_size=2000):
+def combine_processed_data_into_df(window_size=WINDOW_SIZE):
     # loading data, returns object with train, val, test sets
     oil_df = get_oil_df(DATA_VERSION)
     data = get_timeseries_ml_splits(
@@ -217,7 +218,7 @@ quantiles = [f"{q:.3f}" for q in quantiles]
 def run_quantile_regression_rolling_window(
     df_big: pd.DataFrame,
     feature_cols: list,
-    window_size: int = 2000,
+    window_size: int = WINDOW_SIZE,
     horizon: int = 1,
     step: int = 1,
     quantiles=quantiles,
@@ -304,13 +305,13 @@ def run_quantile_regression_rolling_window(
     return df_predictions
 
 def main_global_rolling_preds():
-    df_big, feature_cols = combine_processed_data_into_df(window_size=2000)
+    df_big, feature_cols = combine_processed_data_into_df(window_size=WINDOW_SIZE)
     print("DF_big shape:", df_big.shape)
 
     df_predictions = run_quantile_regression_rolling_window(
         df_big=df_big,  
         feature_cols=feature_cols,
-        window_size=2000,
+        window_size=WINDOW_SIZE,
         horizon=1,
         step=1,
         quantiles=quantiles,
@@ -362,6 +363,6 @@ final_df = main_global_rolling_preds()
 predictions_copy = final_df.copy()
 es_df = estimate_es_from_predictions(final_df, es_alpha_list=ES_QUANTILES, p=5)
 
-outfile = OUT_DIR / f"lgbm_predictions_{VERSION}_full_{DATA_VERSION}_returns_shifted_2000ws.csv"
+outfile = OUT_DIR / f"lgbm_predictions_{VERSION}_full_{DATA_VERSION}_{WINDOW_SIZE}ws.csv"
 es_df.to_csv(outfile, index=False)
 print(f"Saved predictions to {outfile}")

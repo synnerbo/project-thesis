@@ -34,7 +34,7 @@ def al_loss(returns: np.ndarray, VaR: np.ndarray, ES: np.ndarray, quantile: floa
 
 
 # Load your model prediction CSV
-df = pd.read_csv("src/predictions/catboost_predictions_IV_IS_IK_full_wti_2000ws_tunedHyperpar_trial125.csv")
+df = pd.read_csv("src/predictions/QREG_WTI_IV.csv")
 
 # --- Quantile levels to evaluate ---
 alphas = [0.010, 0.025, 0.050, 0.950, 0.975, 0.990]

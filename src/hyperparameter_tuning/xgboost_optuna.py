@@ -34,7 +34,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 INCLUDE_IV = True
 INCLUDE_IS = False
 INCLUDE_IK = False
-INCLUDE_SLOPE = False
+INCLUDE_SLOPE = True
 
 WTI_DATA = True
 BRENT_DATA = False 
@@ -121,17 +121,17 @@ def objective(trial):
         "tree_method": "hist",
         "enable_categorical": True,
         "random_state": 72,
-        "n_estimators": trial.suggest_int("n_estimators", 100, 1000),
-        "max_depth": trial.suggest_int("max_depth", 2, 8),
-        "learning_rate": trial.suggest_float("learning_rate", 0.03, 0.25, log=True),
-        "reg_lambda": trial.suggest_float("reg_lambda", 1e-4, 100.0, log=True),
+        "n_estimators": trial.suggest_int("n_estimators", 100, 350),
+        "max_depth": trial.suggest_int("max_depth", 2, 4),
+        "learning_rate": trial.suggest_float("learning_rate", 0.1, 0.25, log=True),
+        "reg_lambda": trial.suggest_float("reg_lambda", 1, 50, log=True),
         "min_child_weight": trial.suggest_float(
-            "min_child_weight", 3, 400.0, log=True
+            "min_child_weight", 3, 300.0, log=True
         ),
         "subsample": trial.suggest_float("subsample", 0.5, 1.0),
-        "colsample_bytree": trial.suggest_float("colsample_bytree", 0.3, 1.0),
-        "gamma": trial.suggest_float("gamma", 0.0, 1.0),
-        "max_bin": trial.suggest_int("max_bin", 128, 256),
+        "colsample_bytree": trial.suggest_float("colsample_bytree", 0.5, 1.0),
+        "gamma": trial.suggest_float("gamma", 0.0, 0.5),
+        "max_bin": trial.suggest_int("max_bin", 80, 256),
         "grow_policy": trial.suggest_categorical(
             "grow_policy", ["depthwise", "lossguide"]
         ),
@@ -210,7 +210,7 @@ def git_commit_callback(study: optuna.Study, trial: optuna.Trial):
 storage_url = f"sqlite:///{(OUT_DIR / 'optuna.db').as_posix()}"
 study = optuna.create_study(
     direction="minimize",
-    study_name="xgb_tuning_IV_4Try",
+    study_name="xgb_tuning_IV_Slope_smallIntervals",
     storage=storage_url,
     load_if_exists=True,
 )

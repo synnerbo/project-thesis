@@ -68,7 +68,7 @@ def ensure_non_crossing_unified(df: pd.DataFrame) -> pd.DataFrame:
 
             # If the current quantile is greater than the next, adjust the next
             if val_current > val_next:
-                df.at[idx, col_next] = val_current # or val_next + small_epsilon
+                df.at[idx, col_next] = val_current + 0.0001  # small epsilon to ensure ordering
 
     return df
 
