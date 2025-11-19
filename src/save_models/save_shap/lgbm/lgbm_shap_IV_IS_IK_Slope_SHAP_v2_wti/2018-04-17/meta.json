@@ -1,0 +1,18 @@
+{
+  "feature_cols": [
+    "Feature_0",
+    "Feature_1",
+    "Feature_2",
+    "Feature_3"
+  ],
+  "date": "2018-04-17",
+  "es_target": 0.975,
+  "es_p": 5,
+  "es_quantiles": [
+    0.975,
+    0.98,
+    0.985,
+    0.99,
+    0.995
+  ]
+}
