@@ -11,7 +11,7 @@ INCLUDE_IS    <- TRUE
 INCLUDE_IK    <- TRUE
 INCLUDE_SLOPE <- TRUE
 
-# Automatically label version (same logic as Python)
+# Automatically label version
 VERSION <- dplyr::case_when(
   INCLUDE_IV & !INCLUDE_IS & !INCLUDE_IK & !INCLUDE_SLOPE ~ "IV",
   INCLUDE_IV & INCLUDE_IS & !INCLUDE_IK & !INCLUDE_SLOPE ~ "IV_IS",
@@ -122,8 +122,8 @@ for (i in seq_along(dates_test)) {
   fit <- safe_fit(spec, y_train, X_train)
   if (is.null(fit)) next
 
-  # --- Print parameter summary for debugging ---
-  if (i %% 50 == 0) {    # only print every 50th iteration to avoid spam
+  # --- debug
+  if (i %% 50 == 0) {    
     cat("\n--- Model summary at step", i, "(", as.character(test_date), ") ---\n")
     show(fit)
   }
@@ -140,7 +140,7 @@ for (i in seq_along(dates_test)) {
 
   out_list[[i]] <- data.table(
     Date  = test_date,
-    Mu    = 0.0,                       # <-- fixed zero-mean
+    Mu    = 0.0,                       # fixed zero-mean
     Sigma = as.numeric(sigma(fc)),
     Skew = coef(fit)["skew"],
     Nu    = coef(fit)["shape"]

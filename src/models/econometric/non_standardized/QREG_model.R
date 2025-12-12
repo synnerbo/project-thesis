@@ -15,7 +15,7 @@ TARGET_COL      <- "LogReturn"
 WINDOW_SIZE     <- 2000L
 OOS_START_DATE  <- as.Date("2014-12-31")
  
-# feature switches (from your config)
+# feature switches 
 include_IV     <- FALSE
 include_IS     <- TRUE
 include_IK     <- TRUE
@@ -74,9 +74,7 @@ for (f in feature_list) {
 setorder(dt, Date)
  
 ## ---------------- ROLLING FORECAST LOOP ----------------
-# We'll roll a WINDOW_SIZE-length window,
-# fit rq() for each tau,
-# then predict 1-step-ahead (t+1).
+# roll a WINDOW_SIZE-length window, fit rq() for each tau, then predict 1-step-ahead (t+1).
  
 all_preds <- list()
  
@@ -179,7 +177,7 @@ compute_ES_row <- function(qrow_named, debug = FALSE, verbose = FALSE) {
   }
  
   if (debug && !verbose) {
-    cat(".")  # just a dot per row processed (compact progress marker)
+    cat(".")  
   }
  
   out

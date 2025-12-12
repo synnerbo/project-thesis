@@ -3,13 +3,13 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 plt.rcParams.update({
-    "font.size": 14,            # base font size
-    "axes.titlesize": 15,       # subplot titles
-    "axes.labelsize": 13,       # x/y labels
-    "xtick.labelsize": 13,      # x ticks
-    "ytick.labelsize": 13,      # y ticks
-    "legend.fontsize": 13,      # legend
-    "figure.titlesize": 20      # super-title (if any)
+    "font.size": 14,            
+    "axes.titlesize": 15,       
+    "axes.labelsize": 13,       
+    "xtick.labelsize": 13,      
+    "ytick.labelsize": 13,      
+    "legend.fontsize": 13,     
+    "figure.titlesize": 20      
 })
 
 # ------------------ CONFIG ------------------

@@ -46,7 +46,7 @@ for alpha in alphas:
     es_col = f"DB_ES_{alpha:.3f}".rstrip("0").rstrip(".")
  
     if q_col not in df.columns or es_col not in df.columns:
-        print(f"⚠️ Missing columns for α={alpha}")
+        print(f" Missing columns for α={alpha}")
         continue
  
     VaR = df[q_col].copy()

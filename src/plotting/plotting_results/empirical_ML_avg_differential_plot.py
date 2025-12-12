@@ -3,15 +3,15 @@ import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
 
-# ------------------ FONT CONFIG ------------------
+
 plt.rcParams.update({
-    "font.size": 14,            # base font size
-    "axes.titlesize": 15,       # subplot titles
-    "axes.labelsize": 13,       # x/y labels
-    "xtick.labelsize": 13,      # x ticks
-    "ytick.labelsize": 13,      # y ticks
-    "legend.fontsize": 13,      # legend
-    "figure.titlesize": 20      # super-title (if any)
+    "font.size": 14,          
+    "axes.titlesize": 15,   
+    "axes.labelsize": 13,     
+    "xtick.labelsize": 13,     
+    "ytick.labelsize": 13,  
+    "legend.fontsize": 13,    
+    "figure.titlesize": 20   
 })
 
 # ------------------ CONFIG ------------------
@@ -156,14 +156,13 @@ def avg_ml_losses(spec_key):
 
 # ------------------ MAIN ------------------
 if __name__ == "__main__":
-    # Average losses for IV and FULL specs
     econ_iv   = avg_econ_losses("IV")
     econ_full = avg_econ_losses("FULL")
 
     ml_iv     = avg_ml_losses("IV")
     ml_full   = avg_ml_losses("FULL")
 
-    # Use common date index (in case of tiny misalignments)
+
     common_index = econ_iv.index.intersection(econ_full.index)\
                                  .intersection(ml_iv.index)\
                                  .intersection(ml_full.index)
@@ -173,11 +172,11 @@ if __name__ == "__main__":
     ml_iv     = ml_iv.loc[common_index]
     ml_full   = ml_full.loc[common_index]
 
-    # Positive ⇒ FULL better (lower loss) for BOTH groups
+    # Positive --> FULL better (lower loss)
     diff_econ = (econ_full - econ_iv).cumsum()
     diff_ml   = (ml_full - ml_iv).cumsum()
 
-    # Pairs of ES levels (left tail mirrored from right tail)
+    # Pairs of ES levels
     pairs = [(0.010, 0.990), (0.025, 0.975), (0.050, 0.950)]
 
     # 3 rows (quantile pairs) × 2 columns (ECON vs ML)
@@ -186,7 +185,7 @@ if __name__ == "__main__":
     color_left  = "#5DADE2"  # blue
     color_right = "#EC6D33"  # orange
 
-    # X-axis ticks based on common index
+
     start_year = common_index.min().year
     end_year   = common_index.max().year
     years      = np.arange(start_year, end_year + 1)
@@ -212,7 +211,7 @@ if __name__ == "__main__":
         ax_e.set_xticklabels(years)
         ax_e.set_xlim(common_index.min(), common_index.max())
 
-        # adjust y-lims if you want tighter range:
+
         ax_e.set_ylim(-40, 100)
 
         # ----- RIGHT COLUMN: ML MODELS -----

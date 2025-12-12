@@ -6,7 +6,7 @@ import os
 import re
 
 # ===============================================================
-# FZ and AL loss functions (UNCHANGED)
+# FZ and AL loss functions
 # ===============================================================
 def fz_loss(returns: np.ndarray, VaR: np.ndarray, ES: np.ndarray, quantile: float):
     L = (returns < VaR).astype(int)
@@ -28,7 +28,7 @@ def al_loss(returns: np.ndarray, VaR: np.ndarray, ES: np.ndarray, quantile: floa
 models = ["QR", "DB", "EGARCH", "CatBoost", "XGB", "LGBM"]
 feature_specs = ["IV", "IV_IS", "IV_IK", "IV_Slope", "IV_IS_IK_Slope"]
 
-results_dir = "src/predictions/"
+results_dir = "src/results/standardized_results"
 
 alphas = [0.01, 0.025, 0.05, 0.95, 0.975, 0.99]  # both tails
 
@@ -60,8 +60,7 @@ def resolve_db_es_col(alpha, prefix, df):
     return None
 
 
-# ===============================================================
-# MAIN LOOP: LOAD FILES + COMPUTE LEFT + RIGHT TAIL LOSSES
+# MAIN LOOP
 # ===============================================================
 for model in models:
     for spec in feature_specs:
@@ -70,7 +69,7 @@ for model in models:
 
         fpath = os.path.join(results_dir, fname)
         if not os.path.exists(fpath):
-            print(f"⚠️ Missing file: {fname} — skipping")
+            print(f"Missing file: {fname} — skipping")
             continue
 
         df = pd.read_csv(fpath, parse_dates=["Date"])
@@ -90,7 +89,7 @@ for model in models:
                 es_col = f"ES_{alpha:.3f}"
 
             if q_col not in df.columns or es_col not in df.columns:
-                print(f"⚠️ Missing quantile columns for alpha={alpha} in {fname}")
+                print(f"Missing quantile columns for alpha={alpha} in {fname}")
                 continue
 
             VaR = df[q_col].copy()
@@ -100,7 +99,7 @@ for model in models:
             alpha_adj = alpha
             right_tail = False
 
-            # Flip for right tail, but still compute its OWN metric
+            # Flip for right tail, but still compute its own metric
             if alpha > 0.5:
                 right_tail = True
                 r = -r
@@ -125,7 +124,7 @@ for model in models:
 
             suffix = int(alpha_adj * 100)  # 0.01→1, 0.025→2, 0.05→5
 
-            # ===== NEW: STORE BOTH TAILS =====
+            # ===== 
             if not right_tail:
                 names = {
                     f"FZ0_{suffix}": fz_vals,
@@ -179,7 +178,7 @@ for alpha in mcs_alpha_levels:
         mcs = MCS(
             loss_matrix,
             size=alpha,
-            reps=500,            # you can increase to 1000 later
+            reps=500,          
             block_size=block_len,
             bootstrap="stationary",
             method="max",
@@ -256,19 +255,22 @@ for alpha_mcs, df in mcs_results.items():
         print("".join(r.ljust(COL_WIDTH) for r in row))
 
 
-# ===============================================================
-# SAVE THE 75% MCS RESULTS TO CSV
+# SAVE THE MCS RESULTS TO CSV (75% AND 95%)
 # ===============================================================
 output_dir = "notebooks_local/mcs_results"
 os.makedirs(output_dir, exist_ok=True)
 
 for alpha_mcs, df in mcs_results.items():
-    conf = 1 - alpha_mcs
-    if conf == 0.75:    # Save only 75% MCS results
-        out_path = os.path.join(output_dir, "MCS_75_results.csv")
+    if df is None:
+        continue
 
-        # Convert True/False to int (1/0) or keep as True/False
+    conf = 1 - alpha_mcs    # e.g. 0.25 -> 0.75, 0.05 -> 0.95
+
+    if conf in (0.75, 0.95):
+        conf_int = int(conf * 100)  # 0.75 -> 75, 0.95 -> 95
+        out_path = os.path.join(output_dir, f"MCS_{conf_int}_results.csv")
+
         df.to_csv(out_path)
 
-        print(f"\nSaved 75% MCS results → {out_path}\n")
+        print(f"\nSaved {conf_int}% MCS results → {out_path}\n")
 

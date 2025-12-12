@@ -14,19 +14,19 @@ D <- fread(wti_path)
 D[, Date := as.Date(Date)]
 setorder(D, Date)
 
-WINDOW_SIZE <- 2000  # Set rolling window size
+WINDOW_SIZE <- 2000  
 
 # Quick check
 str(D)
 head(D)
 
-# --- Feature inclusion flags ------------------------------------------
+# --- Feature inclusion flags 
 include_IV     <- TRUE
 include_IS     <- TRUE
 include_IK     <- TRUE
-include_SLOPE  <- FALSE   # Toggle this to TRUE if you want Slope included
+include_SLOPE  <- FALSE  
 
-# --- Dynamically build feature set ------------------------------------
+# --- feature set 
 feature_list <- c()
 if (include_IV)    feature_list <- c(feature_list, "IV")
 if (include_IS)    feature_list <- c(feature_list, "IS")
@@ -34,8 +34,6 @@ if (include_IK)    feature_list <- c(feature_list, "IK")
 if (include_SLOPE) feature_list <- c(feature_list, "Slope")
 
 cat("Included features:", paste(feature_list, collapse = ", "), "\n")
-
-# Generate a version name automatically
 version <- paste(feature_list, collapse = "_")
 cat("Version:", version, "\n")
 
@@ -120,4 +118,4 @@ results <- DB_WTI(D, feature_list = feature_list)
 output_file <- paste0("DB_", version, "_WTI_2.csv")
 fwrite(results, output_file)
 
-cat("✅ Finished! Saved results to:", normalizePath(output_file), "\n")
+cat("Finished - Saved results to:", normalizePath(output_file), "\n")

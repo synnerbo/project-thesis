@@ -1,106 +1,165 @@
-# ml_feature_importance_plot.py
+# src/plotting/feature_importance/feature_importance.py
+
 from pathlib import Path
 import pandas as pd
-import matplotlib.pyplot as plt
 import numpy as np
+import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
+
+# =====================================================================
+# CONFIG
+# =====================================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
+# Map generic feature names to readable labels
 FEATURE_NAME_MAP = {
     "Feature_0": "IV",
     "Feature_1": "IS",
     "Feature_2": "IK",
-    "Feature_3": "Slope",
+    "Feature_3": "Slope"
 }
 
-# --- colors ---
-feature_colors = {
+# Fixed colors for readable labels
+FEATURE_COLORS = {
     "IV": "#EC6D33",
     "IS": "#5DADE2",
     "IK": "#187E37",
     "Slope": "#9C29BE",
 }
 
-plt.rcParams.update({
-    "font.size": 14,
-    "axes.titlesize": 15,
-    "axes.labelsize": 13,
-    "xtick.labelsize": 13,
-    "ytick.labelsize": 13,
-    "legend.fontsize": 12,
-    "figure.titlesize": 20
-})
+# Model --> file structure
+MODEL_CONFIG = {
+    "QREG": {
+        "subdir": "QR_feature_importance",
+        "fname": "feature_importance_QR_IV_IS_IK_Slope.csv",
+        "alpha_col": "Tau",
+    },
+    "XGB": {
+        "subdir": "xgb_feature_importance",
+        "fname": "feature_importance_IV_IS_IK_Slope.csv",
+        "alpha_col": "Alpha",
+    },
+    "CAT": {
+        "subdir": "catboost_feature_importance",
+        "fname": "feature_importance_catboost_IV_IS_IK_Slope.csv",
+        "alpha_col": "Alpha",
+    },
+    "EGARCH": {
+        "subdir": "EGARCH_feature_importance",
+        "fname": "feature_importance_EGARCH_IV_IS_IK_Slope.csv",
+        "alpha_col": None,
+    },
+}
 
+plt.rcParams.update(
+    {
+        "font.size": 14,
+        "axes.titlesize": 13,
+        "axes.labelsize": 13,
+        "xtick.labelsize": 13,
+        "ytick.labelsize": 13,
+        "legend.fontsize": 11,
+        "figure.titlesize": 20,
+    }
+)
+
+# =====================================================================
+# DATA LOADER
+# =====================================================================
 
 def load_feature_data(model: str, target_alpha: float):
-    if model == "DB":
-        subdir = "DB_feature_importance"
-        fname = "feature_importance_DB_IV_IS_IK_Slope.csv"
-    elif model == "lgbm":
-        subdir = "lgbm_feature_importance"
-        fname = "feature_importance_lgbm_IV_IS_IK_Slope.csv"
-    else:
-        raise ValueError("model must be 'DB' or 'lgbm'")
+    cfg = MODEL_CONFIG[model]
+    path = PROJECT_ROOT / "src" / "save_models" / cfg["subdir"] / cfg["fname"]
 
-    csv_path = PROJECT_ROOT / "src" / "save_models" / subdir / fname
-    df = pd.read_csv(csv_path, parse_dates=["Date"])
-    df["Alpha"] = df["Alpha"].apply(lambda a: f"{float(a):.3f}")
+    df = pd.read_csv(path, parse_dates=["Date"]).sort_values("Date")
+    df = df[df["Date"] >= pd.Timestamp("2014-12-31")]
 
-    avail = sorted(df["Alpha"].unique().tolist())
-    alpha_floats = np.array([float(a) for a in avail])
-    idx = np.argmin(np.abs(alpha_floats - target_alpha))
-    alpha_str = avail[idx]
+    alpha_col = cfg["alpha_col"]
 
-    sub = df[df["Alpha"] == alpha_str].copy().sort_values("Date")
-    sub = sub[sub["Date"] >= pd.Timestamp("2014-12-31")]
+    # EGARCH: no alpha dimension --> return full DF as-is
+    if alpha_col is None:
+        return df, ""
 
-    if FEATURE_NAME_MAP:
-        sub["Feature"] = sub["Feature"].map(lambda x: FEATURE_NAME_MAP.get(x, x))
+    if alpha_col not in df.columns:
+        raise KeyError(
+            f"Model {model} expected alpha column '{alpha_col}', "
+            f"but columns are {list(df.columns)}"
+        )
 
-    return sub, alpha_str
+    # pick closest alpha
+    unique_alphas = np.sort(df[alpha_col].astype(float).unique())
+    idx = np.argmin(np.abs(unique_alphas - target_alpha))
+    chosen_alpha = unique_alphas[idx]
 
+    sub = df[df[alpha_col].astype(float) == chosen_alpha].copy()
+
+    return sub, f"{chosen_alpha:.3f}"
+
+# =====================================================================
+# MAIN FIGURE
+# =====================================================================
 
 def main():
+    
     panels = [
-        ("lgbm", 0.025, "(a) LGBM IV-IS-IK-Slope 2.5%"),
-        ("lgbm", 0.975, "(b) LGBM IV-IS-IK-Slope 97.5%"),
-        ("DB",   0.025, "(c) DB IV-IS-IK-Slope 2.5%"),
-        ("DB",   0.975, "(d) DB IV-IS-IK-Slope 97.5%"),
+        ("XGB",    0.025, "XGBoost - VaR 2.5%"),
+        ("XGB",    0.975, "XGBoost - VaR 97.5%"),
+        ("CAT",    0.025, "CatBoost - VaR 2.5%"),
+        ("CAT",    0.975, "CatBoost - VaR 97.5%"),
+        ("QREG",   0.025, "QR - VaR 2.5%"),
+        ("QREG",   0.975, "QR - VaR 97.5%"),
+        ("EGARCH", 0.025, "EGARCH - VaR 2.5%"),
+        ("EGARCH", 0.975, "EGARCH - VaR 97.5%"),
     ]
 
-    fig, axes = plt.subplots(2, 2, figsize=(14, 8), sharex=True, sharey=True)
+    n_rows, n_cols = 4, 2
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(14, 14),
+                             sharex=True, sharey=True)
 
-    for idx, (model, target_alpha, title) in enumerate(panels):
-        ax = axes[idx // 2, idx % 2]
-        sub, _ = load_feature_data(model, target_alpha)
+    for idx, (model, alpha, title) in enumerate(panels):
+        row = idx // n_cols
+        col = idx % n_cols
 
-        # ---- Plot features ----
-        for feat in sorted(sub["Feature"].unique()):
-            s = sub[sub["Feature"] == feat].sort_values("Date")
-            ax.plot(s["Date"], s["share"], label=feat, color=feature_colors.get(feat))
+        ax = axes[row, col]
+        sub, alpha_str = load_feature_data(model, alpha)
 
-        ax.set_title(title)
+        # Ensure we always work with readable feature names for color + legend
+        sub = sub.copy()
+        sub["Feature_readable"] = sub["Feature"].map(
+            lambda f: FEATURE_NAME_MAP.get(f, f)
+        )
 
-        # y-label only on left column
-        if idx % 2 == 0:
+        for feat_readable in sorted(sub["Feature_readable"].unique()):
+            s = sub[sub["Feature_readable"] == feat_readable]
+
+            color = FEATURE_COLORS.get(feat_readable, "#000000")  
+            ax.plot(
+                s["Date"],
+                s["share"],
+                label=feat_readable,
+                color=color,
+                linewidth=1.7,
+            )
+
+        ax.set_title(title, pad=8)
+
+        if col == 0:
             ax.set_ylabel("Feature importance")
 
-        # x-label only on bottom row
-        if idx // 2 == 1:
+        if row == n_rows - 1:
             ax.set_xlabel("Year")
 
-        # ---- YEAR ticks only ----
         ax.xaxis.set_major_locator(mdates.YearLocator())
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
 
-        # ---- HORIZONTAL LEGEND ----
         ax.legend(
             loc="upper right",
-            ncol=1,          # horizontal legend
-            frameon=False,   # optional: cleaner look
-            handlelength=2
+            bbox_to_anchor=(1, 1),   # freeze legend in the corner
+            borderaxespad=0.5,
+            frameon=False,
         )
+
 
     fig.tight_layout()
     plt.show()
