@@ -50,7 +50,7 @@ DB_WTI <- function(dt, feature_list, EW = WINDOW_SIZE, ES_levels = ES, nc = 8) {
   t_forecast_QES_DB <- function(y, x, alpha) {
     if (!("matrix" %in% class(x))) x <- as.matrix(x)
     chng <- FALSE
-    if (alpha > 0.5) { y <- -y; x <- -x; alpha <- 1 - alpha; chng <- TRUE }
+    if (alpha > 0.5) { y <- -y; x <- x; alpha <- 1 - alpha; chng <- TRUE }
     win <- length(y) - 1
     fit <- esreg::esreg(y[1:win] ~ x[1:win, ], alpha = alpha)
     q <- c(1, x[length(y), ]) %*% fit$coefficients_q
