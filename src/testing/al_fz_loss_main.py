@@ -33,7 +33,7 @@ def al_loss(returns: np.ndarray, VaR: np.ndarray, ES: np.ndarray, quantile: floa
     return term1 + term2
 
 
-# Load your model prediction CSV
+# Load CSV model prediction
 df = pd.read_csv("src/predictions/DB_STANDARDIZED_fixIV_IS_IK_Slope.csv")
 
 # --- Quantile levels to evaluate ---
