@@ -1,5 +1,5 @@
 # --- Setup & libraries -------------------------------------------------
-# install.packages("data.table")  # Uncomment if needed
+# install.packages("data.table") 
 # install.packages("esreg")
 # install.packages("pbapply")
 # install.packages("parallel")
@@ -26,7 +26,7 @@ include_IS     <- TRUE
 include_IK     <- TRUE
 include_SLOPE  <- FALSE  
 
-# --- feature set 
+# --- feature set (different combinations)
 feature_list <- c()
 if (include_IV)    feature_list <- c(feature_list, "IV")
 if (include_IS)    feature_list <- c(feature_list, "IS")
@@ -40,7 +40,7 @@ cat("Version:", version, "\n")
 # --- Quantile / ES levels ---------------------------------------------
 ES <- c(0.01, 0.025, 0.05, 0.165, 0.835, 0.95, 0.975, 0.99)
 
-# --- Dimitriadis & Bayer model function -------------------------------
+# --- Dimitriadis & Bayer model function 
 DB_WTI <- function(dt, feature_list, EW = WINDOW_SIZE, ES_levels = ES, nc = 8) {
   library(esreg)
   library(parallel)
